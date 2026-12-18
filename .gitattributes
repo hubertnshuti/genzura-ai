@@ -1,0 +1,10 @@
+* text=auto
+app/gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.onnx binary
+*.gz binary
+*.png binary
+*.pptx binary
+*.docx binary
+*.joblib binary
