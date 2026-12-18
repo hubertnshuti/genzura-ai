@@ -24,6 +24,17 @@ Hubert Nshuti Ngendahayo (224006525), University of Rwanda, Department of Comput
 
 Gradient Boosting was chosen: best F1, stable in 5-fold cross-validation (0.785), fast and small enough to run on a phone. With the decision threshold set to 0.35 it catches 70.2% of phishing websites with 89.7% precision (accuracy 85.4%).
 
+### Improvement: reading the letters of the name
+
+Cutting each website name into small pieces of 2 to 5 letters (character n-grams, TF-IDF) and adding them to the 17 clues, then training Logistic Regression, gives the best result on the same test set:
+
+| Model | Accuracy | Precision | Recall | F1 |
+|---|---|---|---|---|
+| Gradient Boosting, 17 clues | 86.0% | 95.1% | 67.1% | 0.787 |
+| **Letter pieces + 17 clues** | **88.1%** | 92.2% | **75.4%** | **0.829** |
+
+Accuracy stops near 88% because the model sees only the website name. Using the full link would score close to 100% on this dataset, but only through a writing-style shortcut (explained in Notebook 1).
+
 ## Run the notebooks
 
 ```
