@@ -12,13 +12,28 @@ android {
         applicationId = "rw.genzura.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0"
+    }
+
+    signingConfigs {
+        System.getenv("GENZURA_KEYSTORE")?.let { path ->
+            create("genzura") {
+                storeFile = file(path)
+                storePassword = System.getenv("GENZURA_STORE_PASSWORD")
+                keyAlias = System.getenv("GENZURA_KEY_ALIAS")
+                keyPassword = System.getenv("GENZURA_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            // The real key comes from the environment. Without it the build is signed with the debug key, for testing only.
+            signingConfig = signingConfigs.getByName(if (System.getenv("GENZURA_KEYSTORE") != null) "genzura" else "debug")
         }
     }
     compileOptions {
@@ -49,8 +64,6 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.core:core-ktx:1.16.0")
-    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
 
     testImplementation("junit:junit:4.13.2")
-    testImplementation("com.google.code.gson:gson:2.11.0")
 }

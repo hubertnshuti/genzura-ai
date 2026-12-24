@@ -15,6 +15,7 @@ import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import java.util.concurrent.Executors
 
 /**
  * Optional automatic protection. When the user allows notification access, Android shows Genzura
@@ -24,7 +25,8 @@ import androidx.core.content.ContextCompat
 class WhatsAppListener : NotificationListenerService() {
 
     private val whatsAppPackages = setOf("com.whatsapp", "com.whatsapp.w4b")
-    private val alreadyChecked = mutableSetOf<String>()
+    private val alreadyChecked = mutableSetOf<String>()       // used by the worker only
+    private val worker = Executors.newSingleThreadExecutor()
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName !in whatsAppPackages) return
@@ -36,13 +38,22 @@ class WhatsAppListener : NotificationListenerService() {
         text.append(extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: "").append(' ')
         extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.forEach { text.append(it).append(' ') }
 
-        for (link in LinkChecker.findLinks(text.toString())) {
+        worker.execute { checkAll(text.toString()) }
+    }
+
+    private fun checkAll(text: String) {
+        for (link in LinkChecker.findLinks(this, text)) {
             if (!alreadyChecked.add(link)) continue
-            val result = LinkChecker.check(this, link, source = "WhatsApp")
+            val result = LinkChecker.check(this, link, source = "WhatsApp") ?: continue
             Storage.addToHistory(this, result)
             if (result.isScam) Notifier.warn(this, result)
         }
         if (alreadyChecked.size > 500) alreadyChecked.clear()
+    }
+
+    override fun onDestroy() {
+        worker.shutdown()
+        super.onDestroy()
     }
 
     companion object {

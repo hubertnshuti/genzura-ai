@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
         if (intent == null) return
         if (intent.action == Intent.ACTION_SEND) {
             val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
-            incomingLink.value = LinkChecker.findLinks(text).firstOrNull() ?: text
+            incomingLink.value = LinkChecker.findLinks(this, text).firstOrNull() ?: text.take(500)
         } else {
             intent.getStringExtra(EXTRA_URL)?.let { incomingLink.value = it }
         }

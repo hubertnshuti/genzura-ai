@@ -183,6 +183,17 @@ fun PillButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
     }
 }
 
+private val CheckResult.label: String
+    get() = when (verdict) {
+        Verdict.SCAM -> "Likely scam"
+        Verdict.CAUTION -> "Be careful"
+        Verdict.SAFE -> "Looks safe"
+        Verdict.OFFICIAL -> "Official"
+    }
+
+/** Shows names in other alphabets in their real form next to the coded form. */
+private fun String.shown(): String = if (contains("xn--")) "${java.net.IDN.toUnicode(this)} ($this)" else this
+
 // ---------- Check screen ----------
 
 @Composable
@@ -190,12 +201,14 @@ fun CheckScreen(incomingLink: String?, onIncomingHandled: () -> Unit, onSettings
     val context = LocalContext.current
     var link by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<CheckResult?>(null) }
+    var notALink by remember { mutableStateOf(false) }
 
     fun runCheck(source: String) {
         if (link.isBlank()) return
         val r = LinkChecker.check(context, link, source)
         result = r
-        Storage.addToHistory(context, r)
+        notALink = r == null
+        if (r != null) Storage.addToHistory(context, r)
     }
 
     LaunchedEffect(incomingLink) {
@@ -212,7 +225,7 @@ fun CheckScreen(incomingLink: String?, onIncomingHandled: () -> Unit, onSettings
         Card {
             BasicTextField(
                 value = link,
-                onValueChange = { link = it },
+                onValueChange = { link = it; notALink = false },
                 singleLine = true,
                 textStyle = TextStyle(color = Ink, fontSize = 17.sp),
                 cursorBrush = SolidColor(Orange),
@@ -229,6 +242,15 @@ fun CheckScreen(incomingLink: String?, onIncomingHandled: () -> Unit, onSettings
         Spacer(Modifier.height(24.dp))
 
         result?.let { ResultCard(it) }
+
+        if (notALink) {
+            Card {
+                Text("This is not a web link", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Spacer(Modifier.height(6.dp))
+                Text("Genzura checks website addresses, for example irembo.gov.rw. File names and ordinary text are not links.",
+                    color = Grey, fontSize = 15.sp, lineHeight = 21.sp)
+            }
+        }
 
         if (result == null) {
             SectionLabel("From WhatsApp")
@@ -252,18 +274,20 @@ fun ResultCard(r: CheckResult) {
     SectionLabel("Result")
     Card(fill = if (scam) DangerFill else CardColor, border = if (scam) Orange else Border) {
         Text(
-            if (scam) "LIKELY SCAM" else "LOOKS SAFE",
+            r.label.uppercase(),
             color = if (scam) Orange else Grey, fontSize = 13.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold
         )
         Text(
             "${r.riskPercent}%", color = if (scam) Orange else Ink, fontSize = 72.sp,
             fontWeight = FontWeight.Bold, lineHeight = 80.sp
         )
-        Text("risk score for ${r.host}", color = Grey, fontSize = 14.sp)
+        Text("risk score for ${r.host.shown()}", color = Grey, fontSize = 14.sp)
         Spacer(Modifier.height(14.dp))
         Text(
             if (scam) "This link looks like a phishing (scam) link. Do not open it, and never enter your MoMo PIN, bank password or ID number on it."
-            else "Nothing suspicious was found in this website name. Still, never share your PIN or password through a link.",
+            else if (r.verdict == Verdict.CAUTION) "Genzura cannot confirm this link. Open it only if you know who sent it and why, and never enter a PIN or password on it."
+            else if (r.verdict == Verdict.OFFICIAL) "This is a genuine website on Genzura's verified list. Still, no company will ask for your PIN by message."
+            else "No sign of a scam was found. Still, never share your PIN or password through a link.",
             color = Ink, fontSize = 16.sp, lineHeight = 22.sp
         )
         if (r.reasons.isNotEmpty()) {
@@ -298,7 +322,7 @@ fun HistoryScreen(onSettings: () -> Unit) {
                 Card(fill = if (r.isScam) DangerFill else CardColor, border = if (r.isScam) Orange else Border) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(r.host.ifEmpty { r.url }, color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp,
+                            Text(r.host.shown().ifEmpty { r.url }, color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(r.url, color = Grey, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text("${format.format(Date(r.time))} - ${r.source}", color = Grey, fontSize = 13.sp)
@@ -306,7 +330,7 @@ fun HistoryScreen(onSettings: () -> Unit) {
                         Spacer(Modifier.width(12.dp))
                         Column(horizontalAlignment = Alignment.End) {
                             Text("${r.riskPercent}%", color = if (r.isScam) Orange else Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                            Text(if (r.isScam) "SCAM" else "SAFE", color = if (r.isScam) Orange else Grey,
+                            Text(r.label.uppercase(), color = if (r.isScam) Orange else Grey,
                                 fontSize = 11.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
                         }
                     }
@@ -384,12 +408,12 @@ fun SettingsScreen(onBack: () -> Unit) {
 
         SectionLabel("About")
         Card {
-            Text("Genzura 1.0", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text("Genzura 2.0", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
             Spacer(Modifier.height(6.dp))
             Text(
                 "Genzura checks links on this phone. Nothing is sent anywhere.\n\n" +
-                    "A machine-learning model (Gradient Boosting) trained on more than 200,000 known safe and phishing " +
-                    "websites gives each link a risk score. It can make mistakes, so stay careful with any link that asks for money, a PIN or a password.",
+                    "It combines a verified list of Rwandan websites, checks for copied brand names, and a machine-learning model " +
+                    "trained on more than 580,000 website names. It can make mistakes, so stay careful with any link that asks for money, a PIN or a password.",
                 color = Grey, fontSize = 14.sp, lineHeight = 20.sp
             )
         }
@@ -415,6 +439,6 @@ fun SettingItem(title: String, status: String, onClick: () -> Unit) {
 }
 
 private fun sendTest(context: Context) {
-    val example = LinkChecker.check(context, "http://mtn-momo-bonus.weebly.com/claim", source = "Test")
-    Notifier.warn(context, example.copy(risk = maxOf(example.risk, 0.5)))
+    val example = LinkChecker.check(context, "http://mtn-momo-bonus.weebly.com/claim", source = "Test") ?: return
+    Notifier.warn(context, example)
 }
