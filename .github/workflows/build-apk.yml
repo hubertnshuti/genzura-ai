@@ -29,7 +29,25 @@ jobs:
           chmod +x gradlew
           ./gradlew testDebugUnitTest --no-daemon
 
+      # The permanent key is kept in the repository secrets (see app/SIGNING.md)
+      - name: Load signing key
+        id: key
+        env:
+          KEY: ${{ secrets.GENZURA_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEY" ]; then
+            printf '%s' "$KEY" | base64 --decode > "$RUNNER_TEMP/genzura.jks"
+            echo "GENZURA_KEYSTORE=$RUNNER_TEMP/genzura.jks" >> "$GITHUB_ENV"
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::No signing key yet. The APK is for testing only and no release is published."
+          fi
+
       - name: Build release APK
+        env:
+          GENZURA_STORE_PASSWORD: ${{ secrets.GENZURA_STORE_PASSWORD }}
+          GENZURA_KEY_PASSWORD: ${{ secrets.GENZURA_STORE_PASSWORD }}
+          GENZURA_KEY_ALIAS: genzura
         run: ./gradlew assembleRelease --no-daemon
 
       - name: Rename APK
@@ -41,6 +59,7 @@ jobs:
           path: app/Genzura.apk
 
       - name: Publish release v2.1
+        if: steps.key.outputs.ready == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v2.1
