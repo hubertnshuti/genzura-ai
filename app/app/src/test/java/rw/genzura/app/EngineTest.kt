@@ -56,6 +56,23 @@ class EngineTest {
         "http://1rembo.com", "http://m0mo-bonus.com", "https://irembо.com", "bankofkigali-online.com", "faceb00k-login.com", "paypa1-verify.com", "http://mtn-impano.top",
         "https://whatsapp-login.web.app", "https://example-shop.top/whatsapp.apk")
 
+    @Test fun kinyarwandaChangesOnlyTheWords() {
+        val links = listOf("bk.rw", "gisagara.gov.rw", "https://bit.ly/3xYz", "https://wa.me/1", "http://41.186.77.12/bk", "http://192.168.1.1", "github.com",
+            "http://mtn-momo-bonus.weebly.com/claim", "https://irembo.gov.rw@fake-site.com/login", "https://irembо.com", "https://example-shop.top/whatsapp.apk",
+            "https://sites.google.com/view/mtn-momo-bonus")
+        val english = links.map { engine.analyse(it) }
+        try {
+            Lang.use("rw")
+            links.zip(english).forEach { (link, en) ->
+                val rw = engine.analyse(link)
+                assertEquals(link, en.verdict, rw.verdict)
+                assertEquals(link, en.risk, rw.risk, 0.0)
+                assertEquals(link, en.reasons.size, rw.reasons.size)
+                assertTrue(link, en.reasons.none { it in rw.reasons })
+            }
+        } finally { Lang.use("en") }
+    }
+
     /** Prints how the whole engine does on websites it has never seen. Runs only when GENZURA_TEST_SETS points to a folder of .tsv files. */
     @Test fun report() {
         val folder = System.getenv("GENZURA_TEST_SETS") ?: return

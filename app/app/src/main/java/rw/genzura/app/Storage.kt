@@ -42,6 +42,7 @@ object Storage {
     private const val OLD_HISTORY = "history"          // version 1, not encrypted
     private const val HISTORY = "history_v2"
     private const val PROTECTION = "whatsapp_protection"
+    private const val LANGUAGE = "language"
     private const val MAX_ITEMS = 100
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -78,6 +79,12 @@ object Storage {
     @Synchronized
     fun clearHistory(context: Context) {
         prefs(context).edit().remove(HISTORY).remove(OLD_HISTORY).apply()
+    }
+
+    fun language(context: Context): String? = prefs(context).getString(LANGUAGE, null)
+
+    fun setLanguage(context: Context, code: String) {
+        prefs(context).edit().putString(LANGUAGE, code).apply()
     }
 
     fun isProtectionOn(context: Context) = prefs(context).getBoolean(PROTECTION, true)

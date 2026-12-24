@@ -4,9 +4,9 @@ Genzura checks whether a link received on WhatsApp is likely a scam (phishing). 
 
 Hubert Nshuti Ngendahayo (224006525), University of Rwanda, Department of Computer and Software Engineering. CE80561 Computing Intelligence and Applications.
 
-## Version 2.0 (the app)
+## The app (version 2)
 
-The app now combines a verified list of Rwandan websites, checks for copied brand names (MTN MoMo, Irembo, banks and others), warnings for short links and free hosting, and a new letter-based model trained on 588,837 website names. File names such as `document.pdf` are no longer treated as links. Everything runs on the phone; the app has no internet permission.
+The app now combines a verified list of Rwandan websites, checks for copied brand names (MTN MoMo, Irembo, banks and others), warnings for short links and free hosting, and a new letter-based model trained on 588,837 website names. File names such as `document.pdf` are no longer treated as links. Everything runs on the phone; the app has no internet permission. The app speaks English and Kinyarwanda.
 
 On the same test names, version 1 wrongly flagged 31.2% of safe websites; the version 2 model flags 3.1%. Full results, data sources and known limits: [training/README.md](training/README.md).
 
@@ -55,6 +55,6 @@ jupyter notebook
 - `data/` cleaned dataset
 - `model/` trained model (`.joblib`), phone version (`.onnx`), figures
 - `docs/Genzura_Presentation.pptx` presentation
-- `app/` Android app, version 2.0
+- `app/` Android app, version 2.1
 - `training/` version 2 data and training scripts
 - `data/rwanda/` verified Rwandan websites

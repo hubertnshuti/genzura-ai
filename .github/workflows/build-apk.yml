@@ -40,11 +40,11 @@ jobs:
           name: Genzura-apk
           path: app/Genzura.apk
 
-      - name: Publish release v2.0
+      - name: Publish release v2.1
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0
-          name: Genzura v2.0
+          tag_name: v2.1
+          name: Genzura v2.1
           body: Android app for Genzura. Download Genzura.apk and open it on your phone to install.
           files: app/Genzura.apk
           make_latest: true

@@ -195,14 +195,14 @@ class Engine(
         val reasons = mutableListOf<String>()
 
         if (isIp(host)) {
-            if (isPrivateIp(host)) return Analysis(host, 0.3, Verdict.CAUTION, listOf("This address belongs to a local network, not to a public website."))
-            return Analysis(host, 0.95, Verdict.SCAM, listOf("Uses a number (IP address) instead of a website name. Real services use names."))
+            if (isPrivateIp(host)) return Analysis(host, 0.3, Verdict.CAUTION, listOf(t("This address belongs to a local network, not to a public website.", "Iyi aderesi ni iyo mu rusobe rw'imbere, si urubuga rusange.")))
+            return Analysis(host, 0.95, Verdict.SCAM, listOf(t("Uses a number (IP address) instead of a website name. Real services use names.", "Ikoresha imibare (aderesi ya IP) aho gukoresha izina ry'urubuga. Serivisi nyakuri zikoresha amazina.")))
         }
 
         val officialName = officialName(host)
-        if (officialName != null) return Analysis(host, 0.01, Verdict.OFFICIAL, listOf("Official website: $officialName."))
+        if (officialName != null) return Analysis(host, 0.01, Verdict.OFFICIAL, listOf(t("Official website: $officialName.", "Urubuga nyakuri rwa: $officialName.")))
         if (RESTRICTED.any { host == it || host.endsWith(".$it") })
-            return Analysis(host, 0.04, Verdict.SAFE, listOf("Its ending (.${host.split(".").takeLast(2).joinToString(".")}) is reserved for Rwandan public or academic institutions."))
+            return Analysis(host, 0.04, Verdict.SAFE, host.split(".").takeLast(2).joinToString(".").let { listOf(t("Its ending (.$it) is reserved for Rwandan public or academic institutions.", "Impera yayo (.$it) yagenewe inzego za Leta n'amashuri makuru byo mu Rwanda.")) })
 
         val registered = suffixes.registered(host)
         val service = SERVICES.any { host == it || host.endsWith(".$it") }
@@ -219,45 +219,45 @@ class Engine(
         val brandInPath = if (brand == null && platform) copiedBrand(fold(afterHost).replace('/', '-'), registered) else null
         val lure = BAIT.any { it in tokens(folded) || (it.length >= 5 && it in folded) }
         when {
-            brand != null -> { risk = max(risk, 0.92); reasons.add("Uses the name $brand, but it is not an official $brand website.") }
-            brandInPath != null -> { risk = max(risk, 0.85); reasons.add("A page about $brandInPath on a free service where anybody can publish.") }
+            brand != null -> { risk = max(risk, 0.92); reasons.add(t("Uses the name $brand, but it is not an official $brand website.", "Ikoresha izina $brand, ariko si urubuga nyakuri rwa $brand.")) }
+            brandInPath != null -> { risk = max(risk, 0.85); reasons.add(t("A page about $brandInPath on a free service where anybody can publish.", "Ni urupapuro ruvuga kuri $brandInPath ruri kuri serivisi y'ubuntu buri wese ashobora gukoresha.")) }
         }
 
         // 2. Tricks that hide the real website
         if (shown != host && shown.any { it.code > 127 } && mixesAlphabets(shown)) {
-            risk = max(risk, 0.9); reasons.add("Mixes letters from different alphabets to look like another website.")
+            risk = max(risk, 0.9); reasons.add(t("Mixes letters from different alphabets to look like another website.", "Ivanga inyuguti zo mu ndimi zitandukanye kugira ngo isa n'urundi rubuga."))
         }
         val authority = lower.substringAfter("://").takeWhile { it != '/' && it != '?' && it != '#' }
-        if (authority.contains("@")) { risk = max(risk, 0.9); reasons.add("Shows one name first but really opens $host.") }
+        if (authority.contains("@")) { risk = max(risk, 0.9); reasons.add(t("Shows one name first but really opens $host.", "Ibanza kwerekana irindi zina, ariko mu by'ukuri ifungura $host.")) }
 
         // 3. Popular websites are not judged by the shape of their name
         val popular = registered in known && !platform && !short
-        if (popular && reasons.isEmpty()) return Analysis(host, min(risk, 0.05), Verdict.SAFE, listOf("A well-known website."))
+        if (popular && reasons.isEmpty()) return Analysis(host, min(risk, 0.05), Verdict.SAFE, listOf(t("A well-known website.", "Ni urubuga ruzwi cyane.")))
 
         if (afterHost.substringBefore('?').endsWith(".apk")) {
-            risk = max(risk, 0.8); reasons.add("Downloads an app from outside the Play Store.")
+            risk = max(risk, 0.8); reasons.add(t("Downloads an app from outside the Play Store.", "Imanura porogaramu itavuye muri Play Store."))
         }
 
         // 4. Plain-language clues that support a warning
-        if (platform) reasons.add("Hosted on a free service where anybody can publish a page.")
-        if (lure && (risk >= SCAM_AT || platform)) reasons.add("Contains words scammers like, such as login, verify, bonus or gift.")
+        if (platform) reasons.add(t("Hosted on a free service where anybody can publish a page.", "Iri kuri serivisi y'ubuntu aho buri wese ashobora gushyira urupapuro."))
+        if (lure && (risk >= SCAM_AT || platform)) reasons.add(t("Contains words scammers like, such as login, verify, bonus or gift.", "Irimo amagambo abatekamutwe bakunda gukoresha, nka login, verify, bonus cyangwa gift."))
         if (platform && lure) risk = max(risk, 0.75)
-        if (host.count { it == '-' } >= 3 && risk >= SCAM_AT) reasons.add("Has many hyphens in the name.")
+        if (host.count { it == '-' } >= 3 && risk >= SCAM_AT) reasons.add(t("Has many hyphens in the name.", "Izina ryayo ririmo uturongo twinshi."))
 
         if (short && risk < 0.9 || short && brand == null)
-            return Analysis(host, 0.4, Verdict.CAUTION, listOf("This is a short link. It hides the real website, so Genzura cannot see where it leads."))
+            return Analysis(host, 0.4, Verdict.CAUTION, listOf(t("This is a short link. It hides the real website, so Genzura cannot see where it leads.", "Iyi ni linki ngufi. Ihisha urubuga nyakuri, ku buryo Genzura itabona aho ijya.")))
         if (service && reasons.size == 1)
-            return Analysis(host, 0.3, Verdict.CAUTION, listOf("A genuine service, but anybody can publish a page or a form on it. Check who sent it."))
+            return Analysis(host, 0.3, Verdict.CAUTION, listOf(t("A genuine service, but anybody can publish a page or a form on it. Check who sent it.", "Ni serivisi nyakuri, ariko buri wese ashobora kuyishyiraho urupapuro cyangwa ifishi. Banza umenye uwayohereje.")))
 
         if (risk >= SCAM_AT) {
-            if (modelSaysScam) reasons.add("The name looks like names used by known scam websites.")
+            if (modelSaysScam) reasons.add(t("The name looks like names used by known scam websites.", "Izina ryayo risa n'ay'imbuga zizwi z'abatekamutwe."))
             return Analysis(host, risk, Verdict.SCAM, reasons.distinct())
         }
         if (platform || risk >= CAUTION_AT) {
-            if (reasons.isEmpty()) reasons.add("The name has some similarities with scam websites.")
+            if (reasons.isEmpty()) reasons.add(t("The name has some similarities with scam websites.", "Izina ryayo rifite ibyo rihuriyeho n'imbuga z'abatekamutwe."))
             return Analysis(host, risk, Verdict.CAUTION, reasons.distinct())
         }
-        return Analysis(host, risk, Verdict.SAFE, listOf("Nothing suspicious was found in this website name."))
+        return Analysis(host, risk, Verdict.SAFE, listOf(t("Nothing suspicious was found in this website name.", "Nta kintu giteye amakenga cyabonetse mu izina ry'uru rubuga.")))
     }
 
     private fun officialName(host: String): String? {

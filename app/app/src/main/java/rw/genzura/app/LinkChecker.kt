@@ -21,7 +21,7 @@ object LinkChecker {
     @Volatile private var engine: Engine? = null
 
     private fun engine(context: Context): Engine = engine ?: synchronized(this) {
-        engine ?: context.applicationContext.assets.let { files ->
+        engine ?: context.applicationContext.also { Lang.load(it) }.assets.let { files ->
             fun lines(name: String) = files.open(name).bufferedReader().use { it.readLines() }.asSequence()
             Engine(Suffixes(lines("suffixes.txt")), files.open("name_model.bin").use { NameModel(it) }, lines("official.tsv"), lines("known.txt"))
         }.also { engine = it }

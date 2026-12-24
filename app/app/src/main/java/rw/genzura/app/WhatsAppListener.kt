@@ -76,7 +76,7 @@ object Notifier {
         if (!canNotify(context)) return
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Scam link warnings", NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel(CHANNEL, t("Scam link warnings", "Imiburo kuri linki z'abatekamutwe"), NotificationManager.IMPORTANCE_HIGH)
         )
         val open = Intent(context, MainActivity::class.java)
             .putExtra(MainActivity.EXTRA_URL, result.url)
@@ -88,12 +88,16 @@ object Notifier {
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(0xFFDA5420.toInt())
-            .setContentTitle("Possible scam link (${result.riskPercent}% risk)")
-            .setContentText("${result.host} looks like a phishing link. Do not open it or enter your PIN.")
+            .setContentTitle(t("Possible scam link (${result.riskPercent}% risk)", "Linki ishobora kuba iy'abatekamutwe (ibyago ${result.riskPercent}%)"))
+            .setContentText(t("${result.host} looks like a phishing link. Do not open it or enter your PIN.", "${result.host} isa n'iy'abatekamutwe. Ntuyifungure kandi ntutange PIN yawe."))
             .setStyle(
                 NotificationCompat.BigTextStyle().bigText(
-                    "${result.host} looks like a phishing link (${result.riskPercent}% risk). " +
-                        "Do not open it, and never share your MoMo PIN or bank password."
+                    t(
+                        "${result.host} looks like a phishing link (${result.riskPercent}% risk). " +
+                            "Do not open it, and never share your MoMo PIN or bank password.",
+                        "${result.host} isa n'iy'abatekamutwe (ibyago ${result.riskPercent}%). " +
+                            "Ntuyifungure, kandi ntugatange PIN ya MoMo cyangwa ijambobanga rya banki."
+                    )
                 )
             )
             .setContentIntent(pending)

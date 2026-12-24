@@ -15,6 +15,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        Lang.load(this)
         readIntent(intent)
         setContent {
             GenzuraApp(incomingLink = incomingLink.value, onIncomingHandled = { incomingLink.value = null })
